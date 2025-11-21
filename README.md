@@ -4,7 +4,6 @@ Proyecto educativo completo de autenticación y autorización con JWT (RS256), S
 
 ## 🏗️ Arquitectura
 
-```mermaid
 graph TB
     KG[Key Generator] -->|Private Key| AS[Auth Service]
     KG -->|Public Key| AS
@@ -24,7 +23,6 @@ graph TB
     
     User -->|11. Logout| AS
     AS -->|12. Delete Token| Redis
-```
 
 ## 📦 Módulos
 
