@@ -30,25 +30,25 @@ public class AuthController {
 
         return userRepository.findByUsername(username)
                 .filter(user -> {
-                    // Simple password check (handling {noop} prefix if present)
                     String dbPass = user.getPassword().replace("{noop}", "");
                     return dbPass.equals(password);
                 })
-                .map(user -> {
-                    String token = jwtService.generateToken(user.getUsername(), user.getRoles());
-                    return ResponseEntity.ok(Map.of(
-                            "access_token", token,
-                            "token_type", "Bearer",
-                            "expires_in", "3600"
-                    ));
-                })
+                .flatMap(user ->
+                        jwtService.generateToken(user.getUsername(), user.getRoles())
+                                .map(token -> Map.of(
+                                        "access_token", token,
+                                        "token_type", "Bearer",
+                                        "expires_in", "3600"
+                                ))
+                )
+                .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.status(401).build());
-
     }
 
     @PostMapping("/oauth/revoke")
     public Mono<ResponseEntity<Void>> revoke(@RequestParam("token") String token) {
         return jwtService.revokeToken(token)
-                .map(deleted -> ResponseEntity.ok().<Void>build());
+                .map(deleted -> ResponseEntity.ok().<Void>build())
+                .defaultIfEmpty(ResponseEntity.notFound().build());
     }
 }

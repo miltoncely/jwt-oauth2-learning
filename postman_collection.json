@@ -1,22 +1,27 @@
 {
 	"info": {
 		"_postman_id": "jwt-oauth2-learning-collection",
-		"name": "JWT OAuth2 Learning",
+		"name": "JWT OAuth2 Learning - Full Security Validation",
+		"description": "Complete test collection for JWT OAuth2 with RBAC and granular authorization",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
 		{
-			"name": "Auth Service",
+			"name": "Full Security Validation",
 			"item": [
 				{
-					"name": "Get Token (Admin)",
+					"name": "1. Login Admin (Get Token)",
 					"event": [
 						{
 							"listen": "test",
 							"script": {
 								"exec": [
 									"var jsonData = pm.response.json();",
-									"pm.environment.set(\"access_token\", jsonData.access_token);"
+									"pm.environment.set(\"admin_token\", jsonData.access_token);",
+									"console.log(\"Admin token saved\");",
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
 								],
 								"type": "text/javascript"
 							}
@@ -41,14 +46,18 @@
 					"response": []
 				},
 				{
-					"name": "Get Token (User)",
+					"name": "2. Login User1 (Get Token)",
 					"event": [
 						{
 							"listen": "test",
 							"script": {
 								"exec": [
 									"var jsonData = pm.response.json();",
-									"pm.environment.set(\"access_token\", jsonData.access_token);"
+									"pm.environment.set(\"user1_token\", jsonData.access_token);",
+									"console.log(\"User1 token saved\");",
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
 								],
 								"type": "text/javascript"
 							}
@@ -58,14 +67,14 @@
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "http://localhost:8080/oauth/token?grant_type=password&username=user&password=password",
+							"raw": "http://localhost:8080/oauth/token?grant_type=password&username=user1&password=password",
 							"protocol": "http",
 							"host": ["localhost"],
 							"port": "8080",
 							"path": ["oauth", "token"],
 							"query": [
 								{"key": "grant_type", "value": "password"},
-								{"key": "username", "value": "user"},
+								{"key": "username", "value": "user1"},
 								{"key": "password", "value": "password"}
 							]
 						}
@@ -73,66 +82,60 @@
 					"response": []
 				},
 				{
-					"name": "Revoke Token (Logout)",
+					"name": "3. Login User2 (Get Token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"pm.environment.set(\"user2_token\", jsonData.access_token);",
+									"console.log(\"User2 token saved\");",
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "http://localhost:8080/oauth/revoke?token={{access_token}}",
+							"raw": "http://localhost:8080/oauth/token?grant_type=password&username=user2&password=password",
 							"protocol": "http",
 							"host": ["localhost"],
 							"port": "8080",
-							"path": ["oauth", "revoke"],
-							"query": [{"key": "token", "value": "{{access_token}}"}]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Resource Service",
-			"item": [
-				{
-					"name": "Public Info",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "http://localhost:8081/public/info",
-							"protocol": "http",
-							"host": ["localhost"],
-							"port": "8081",
-							"path": ["public", "info"]
+							"path": ["oauth", "token"],
+							"query": [
+								{"key": "grant_type", "value": "password"},
+								{"key": "username", "value": "user2"},
+								{"key": "password", "value": "password"}
+							]
 						}
 					},
 					"response": []
 				},
 				{
-					"name": "Secure Data",
-					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
-						},
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "http://localhost:8081/api/secure-data",
-							"protocol": "http",
-							"host": ["localhost"],
-							"port": "8081",
-							"path": ["api", "secure-data"]
+					"name": "4. RBAC: Admin Access /api/admin (Should SUCCEED)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
 						}
-					},
-					"response": []
-				},
-				{
-					"name": "Admin Data (Admin Only)",
+					],
 					"request": {
 						"auth": {
 							"type": "bearer",
-							"bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+							"bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]
 						},
 						"method": "GET",
 						"header": [],
@@ -147,11 +150,56 @@
 					"response": []
 				},
 				{
-					"name": "User Data (User Only)",
+					"name": "5. RBAC: User1 Access /api/admin (Should FAIL)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"auth": {
 							"type": "bearer",
-							"bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+							"bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/admin",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "admin"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "6. RBAC: User1 Access /api/user (Should SUCCEED)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]
 						},
 						"method": "GET",
 						"header": [],
@@ -166,317 +214,257 @@
 					"response": []
 				},
 				{
-					"name": "Personal Data (Own Data)",
+					"name": "7. RBAC: Admin Access /api/user (Should FAIL)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"auth": {
 							"type": "bearer",
-							"bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
+							"bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]
 						},
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "http://localhost:8081/api/users/user",
+							"raw": "http://localhost:8081/api/user",
 							"protocol": "http",
 							"host": ["localhost"],
 							"port": "8081",
-							"path": ["api", "users", "user"]
+							"path": ["api", "user"]
 						}
 					},
 					"response": []
-				}
-			]
-		},
-		{
-			"name": "Scenarios",
-			"item": [
-				{
-					"name": "Multi-Token Lifecycle (Same User)",
-					"item": [
-						{
-							"name": "1. Login - Get Token 1",
-							"event": [
-								{
-									"listen": "test",
-									"script": {
-										"exec": [
-											"var jsonData = pm.response.json();",
-											"pm.environment.set(\"token1\", jsonData.access_token);",
-											"console.log(\"Token 1 saved:\", jsonData.access_token.substring(0, 20) + \"...\");"
-										],
-										"type": "text/javascript"
-									}
-								}
-							],
-							"request": {
-								"method": "POST",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8080/oauth/token?grant_type=password&username=admin&password=123456",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8080",
-									"path": ["oauth", "token"],
-									"query": [
-										{"key": "grant_type", "value": "password"},
-										{"key": "username", "value": "admin"},
-										{"key": "password", "value": "123456"}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "2. Login - Get Token 2 (Same User)",
-							"event": [
-								{
-									"listen": "test",
-									"script": {
-										"exec": [
-											"var jsonData = pm.response.json();",
-											"pm.environment.set(\"token2\", jsonData.access_token);",
-											"console.log(\"Token 2 saved:\", jsonData.access_token.substring(0, 20) + \"...\");"
-										],
-										"type": "text/javascript"
-									}
-								}
-							],
-							"request": {
-								"method": "POST",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8080/oauth/token?grant_type=password&username=admin&password=123456",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8080",
-									"path": ["oauth", "token"],
-									"query": [
-										{"key": "grant_type", "value": "password"},
-										{"key": "username", "value": "admin"},
-										{"key": "password", "value": "123456"}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "3. Access with Token 1 (Should Succeed)",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [{"key": "token", "value": "{{token1}}", "type": "string"}]
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8081/api/admin",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8081",
-									"path": ["api", "admin"]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "4. Access with Token 2 (Should Succeed)",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [{"key": "token", "value": "{{token2}}", "type": "string"}]
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8081/api/admin",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8081",
-									"path": ["api", "admin"]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "5. Revoke Token 1",
-							"request": {
-								"method": "POST",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8080/oauth/revoke?token={{token1}}",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8080",
-									"path": ["oauth", "revoke"],
-									"query": [{"key": "token", "value": "{{token1}}"}]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "6. Access with Token 1 (Should FAIL - Revoked)",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [{"key": "token", "value": "{{token1}}", "type": "string"}]
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8081/api/admin",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8081",
-									"path": ["api", "admin"]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "7. Access with Token 2 (Should SUCCEED - Still Valid)",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [{"key": "token", "value": "{{token2}}", "type": "string"}]
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8081/api/admin",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8081",
-									"path": ["api", "admin"]
-								}
-							},
-							"response": []
-						}
-					]
 				},
 				{
-					"name": "Granular Auth (Personal Data)",
-					"item": [
+					"name": "8. Granular: User1 Access Own Data (Should SUCCEED)",
+					"event": [
 						{
-							"name": "1. Login as User",
-							"event": [
-								{
-									"listen": "test",
-									"script": {
-										"exec": [
-											"var jsonData = pm.response.json();",
-											"pm.environment.set(\"access_token\", jsonData.access_token);"
-										],
-										"type": "text/javascript"
-									}
-								}
-							],
-							"request": {
-								"method": "POST",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8080/oauth/token?grant_type=password&username=user&password=password",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8080",
-									"path": ["oauth", "token"],
-									"query": [
-										{"key": "grant_type", "value": "password"},
-										{"key": "username", "value": "user"},
-										{"key": "password", "value": "password"}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "2. Access Own Data (Should Succeed)",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8081/api/users/user",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8081",
-									"path": ["api", "users", "user"]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "3. Access Other Data (Should Fail)",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8081/api/users/admin",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8081",
-									"path": ["api", "users", "admin"]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "4. Login as Admin",
-							"event": [
-								{
-									"listen": "test",
-									"script": {
-										"exec": [
-											"var jsonData = pm.response.json();",
-											"pm.environment.set(\"access_token\", jsonData.access_token);"
-										],
-										"type": "text/javascript"
-									}
-								}
-							],
-							"request": {
-								"method": "POST",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8080/oauth/token?grant_type=password&username=admin&password=123456",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8080",
-									"path": ["oauth", "token"],
-									"query": [
-										{"key": "grant_type", "value": "password"},
-										{"key": "username", "value": "admin"},
-										{"key": "password", "value": "123456"}
-									]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "5. Admin Access User Data (Should Fail)",
-							"request": {
-								"auth": {
-									"type": "bearer",
-									"bearer": [{"key": "token", "value": "{{access_token}}", "type": "string"}]
-								},
-								"method": "GET",
-								"header": [],
-								"url": {
-									"raw": "http://localhost:8081/api/users/user",
-									"protocol": "http",
-									"host": ["localhost"],
-									"port": "8081",
-									"path": ["api", "users", "user"]
-								}
-							},
-							"response": []
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
 						}
-					]
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/users/user1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "users", "user1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "9. Granular: User1 Access User2 Data (Should FAIL)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/users/user2",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "users", "user2"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "10. Granular: User2 Access Own Data (Should SUCCEED)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/users/user2",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "users", "user2"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "11. Granular: User2 Access User1 Data (Should FAIL)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/users/user1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "users", "user1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "12. Granular: Admin Access User1 Data (Should FAIL)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/users/user1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "users", "user1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "13. Revoke Admin Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8080/oauth/revoke?token={{admin_token}}",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["oauth", "revoke"],
+							"query": [{"key": "token", "value": "{{admin_token}}"}]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "14. Access with Revoked Admin Token (Should FAIL)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/admin",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "admin"]
+						}
+					},
+					"response": []
 				}
 			]
 		}

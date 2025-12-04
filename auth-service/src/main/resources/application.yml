@@ -19,3 +19,32 @@ spring:
         enabled: false
       host: localhost
       port: 6379
+resilience4j:
+  circuitbreaker:
+    instances:
+      activeTokensCache:
+        # Umbrales de fallo y llamadas lentas
+        failureRateThreshold: 50 # Umbral de tasa de fallos en porcentaje
+        slowCallRateThreshold: 50 # Umbral de llamadas lentas en porcentaje
+        slowCallDurationThreshold: 2s # Tiempo (ms) para considerar una llamada "lenta"
+
+        # Configuración de la Ventana Deslizante
+        slidingWindowType: COUNT_BASED # Puede ser COUNT_BASED o TIME_BASED
+        slidingWindowSize: 10 # Tamaño de la ventana (llamadas o segundos)
+        minimumNumberOfCalls: 5 # Llamadas mínimas para empezar a calcular tasas
+
+        # Transiciones de estado
+        waitDurationInOpenState: 60s # Tiempo (ms) de espera en estado OPEN
+        permittedNumberOfCallsInHalfOpenState: 3 # Llamadas permitidas en HALF_OPEN
+        automaticTransitionFromOpenToHalfOpenEnabled: true # Transición automática sin nueva llamada
+
+        # Gestión de excepciones
+        recordExceptions: # Excepciones que cuentan como fallo
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - org.springframework.data.redis.RedisConnectionFailureException
+
+  timelimiter:
+    instances:
+      activeTokensCache:
+        timeoutDuration: 3s # Tiempo máximo de espera antes de lanzar TimeoutException

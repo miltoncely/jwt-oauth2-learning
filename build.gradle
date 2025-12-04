@@ -12,6 +12,10 @@ subprojects {
     group = 'com.learning'
     version = '1.0.0'
 
+    ext {
+        resilience4jVersion = '2.2.0'
+    }
+
     java {
         toolchain {
             languageVersion = JavaLanguageVersion.of(21)
