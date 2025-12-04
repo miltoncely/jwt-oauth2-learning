@@ -38,7 +38,7 @@ public class ResourceController {
     }
 
     @GetMapping("/api/users/{username}")
-    @PreAuthorize("#username == authentication.name")
+    @PreAuthorize("hasRole('USER') and !hasRole('ADMIN') and #username == authentication.name")
     public Mono<Map<String, String>> getData(@PathVariable String username) {
         return Mono.just(Map.of("message", "Esto no lo puede ver el admin", "role", "USER"));
     }
